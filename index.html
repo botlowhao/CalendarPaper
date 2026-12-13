@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="一款有手作纸感的月历制作器，可以选择年份、为每个月加入自己的照片，并打印或导出整年 PDF。"
+    />
+    <title>CalendarPaper — 2027 月历</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="CalendarPaper，返回首页">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>CalendarPaper</span>
+        </a>
+        <div class="topbar-controls">
+          <div class="topbar-note"><span class="status-dot"></span> 你的 2027 年</div>
+          <label class="language-picker">
+            <span>语言 / Language</span>
+            <select id="language-select" aria-label="语言 / Language">
+              <option value="zh">中文</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">A YEAR IN LITTLE MOMENTS · 2027</p>
+          <h1 id="page-title">把喜欢的日子，<em>一页页收藏。</em></h1>
+          <p class="intro-copy">挑一张照片，做成陪你走过新一年的私人月历。</p>
+        </div>
+        <div class="print-actions">
+          <button class="print-button" id="print-button" type="button">
+            <span aria-hidden="true">↗</span> 打印这张月历
+          </button>
+          <button class="print-button booklet-button" id="print-booklet" type="button">
+            <span aria-hidden="true">▤</span> 导出整年 PDF
+          </button>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <aside class="month-panel" aria-label="月份与封面设置">
+          <div class="panel-heading">
+            <span>选择月份</span>
+            <label class="year-picker">年份
+              <select id="year-select" aria-label="选择年份">
+                <option>2025</option><option>2026</option><option selected>2027</option>
+                <option>2028</option><option>2029</option><option>2030</option>
+                <option>2031</option><option>2032</option><option>2033</option>
+                <option>2034</option><option>2035</option>
+              </select>
+            </label>
+          </div>
+          <span class="year-label" id="year-label" hidden>2027</span>
+          <nav class="month-list" id="month-list" aria-label="2027 年月份"></nav>
+          <section class="cover-editor" aria-label="封面设置">
+            <span class="section-index">00 / COVER</span>
+            <h2>日历封面</h2>
+            <label class="style-control"><span>封面标题</span><input id="cover-title-input" type="text" maxlength="40" value="Calendar" /></label>
+            <label class="style-control"><span>副标题</span><input id="cover-subtitle-input" type="text" maxlength="40" value="2027" /></label>
+            <p>整年导出时会将封面作为 PDF 首页。</p>
+          </section>
+          <section class="project-controls" aria-label="工程文件">
+            <h2>工程文件</h2>
+            <div class="project-actions">
+              <button id="import-project" type="button">导入工程</button>
+              <button id="export-project" type="button">导出工程</button>
+              <input id="project-input" type="file" accept=".calendarpaper,application/json" hidden />
+            </div>
+            <p id="project-status" role="status">正在读取本地保存的设计……</p>
+          </section>
+          <div class="photo-filter-controls">
+            <h3>照片滤镜</h3>
+            <label class="style-control filter-control">
+              <span>胶片风格</span>
+              <select id="photo-filter-select" aria-label="选择照片滤镜">
+                <option value="original">原图</option>
+                <option value="portra">柔和人像 · Portra 风格</option>
+                <option value="c200">清新日常 · C200 风格</option>
+                <option value="velvia">浓郁风景 · Velvia 风格</option>
+                <option value="gold">暖调复古 · Gold 风格</option>
+                <option value="faded">褪色胶片</option>
+                <option value="mono">黑白胶片</option>
+                <option value="daylight">柔雾日光</option>
+                <option value="cinema">冷调电影</option>
+                <option value="autumn">暖秋记忆</option>
+                <option value="vintage">青绿复古</option>
+                <option value="monoContrast">高反差黑白</option>
+              </select>
+            </label>
+            <label class="style-control range-control">
+              <span>滤镜强度</span>
+              <input id="photo-filter-strength" type="range" min="0" max="100" step="5" value="100" />
+              <output id="photo-filter-strength-value" for="photo-filter-strength">100%</output>
+            </label>
+            <p>滤镜仅作用于照片，不改变原图；预览和打印均会应用。</p>
+            <p>胶片观感受 SpektraFilm 启发，为浏览器近似效果，并非其光谱模拟或 LUT。</p>
+          </div>
+          <div class="privacy-note">
+            <span class="privacy-icon" aria-hidden="true">⌂</span>
+            <p>照片和设计不会上传。</p>
+          </div>
+        </aside>
+
+        <section class="editor" aria-label="月历预览与照片设置">
+          <div class="editor-toolbar">
+            <div class="month-stepper" aria-label="切换月份">
+              <button class="step-button" id="previous-month" type="button" aria-label="上一个月">←</button>
+              <span id="current-month-label">一月 · JANUARY</span>
+              <button class="step-button" id="next-month" type="button" aria-label="下一个月">→</button>
+            </div>
+            <div class="orientation-switch layout-switch" id="layout-switch" role="group" aria-label="照片与日历排版方向">
+              <button class="orientation-button" type="button" data-layout="portrait" aria-pressed="true">
+                竖版
+              </button>
+              <button class="orientation-button" type="button" data-layout="landscape" aria-pressed="false">
+                横版
+              </button>
+            </div>
+            <button class="text-button" id="remove-photo" type="button" hidden>移除照片</button>
+          </div>
+
+          <article class="calendar-poster" id="calendar-poster" data-layout="portrait" data-photo-orientation="none" aria-label="月历预览">
+            <div class="photo-frame" id="photo-frame">
+              <img class="month-photo" id="month-photo" alt="" draggable="false" tabindex="0" hidden />
+              <div class="photo-placeholder" id="photo-placeholder">
+                <svg class="landscape-art" viewBox="0 0 520 390" role="img" aria-label="日落下的山野与小屋插画">
+                  <circle cx="385" cy="91" r="23" fill="#c9784d" />
+                  <path d="M0 173 112 127l89 18 105 53 88 8v108H0Z" fill="#6d7d7e" />
+                  <path d="m0 222 103-27 79 25 85-20 116 38 137-15v167H0Z" fill="#d4aa62" />
+                  <path d="M0 222c72-17 116-17 182-2 48 11 92-8 145-4 64 5 113 28 193 7v24c-76 21-136 1-194-5-53-5-93 15-145 5-65-13-111-10-181 6Z" fill="#f3eddf" opacity=".92" />
+                  <path d="M129 246 157 229l30 17v34h-58Z" fill="#f4efe2" />
+                  <path d="m124 247 33-22 35 22Z" fill="#b66d50" />
+                  <path d="M153 258h12v22h-12z" fill="#788182" />
+                  <path d="M0 332c112-25 192 3 292-11s155-16 228 3v66H0Z" fill="#c39758" opacity=".62" />
+                  <path d="M26 348c94-15 142-5 207 0" fill="none" stroke="#e9c987" stroke-linecap="round" stroke-width="2" opacity=".7" />
+                </svg>
+                <span class="paper-grain" aria-hidden="true"></span>
+              </div>
+              <div class="photo-caption" id="photo-caption" tabindex="0" aria-label="照片中英文地点文字，可拖动调整位置" hidden>
+                <span class="photo-caption-zh" id="photo-caption-zh"></span>
+                <span class="photo-caption-en" id="photo-caption-en"></span>
+              </div>
+              <button class="upload-prompt" id="upload-prompt" type="button">
+                <span aria-hidden="true">＋</span> 加入一张照片
+              </button>
+              <input id="photo-input" type="file" accept="image/*" hidden />
+            </div>
+
+            <div class="calendar-content">
+              <div class="calendar-heading" id="calendar-heading" tabindex="0" aria-label="月份标题，可拖动调整位置">
+                <div class="calendar-date-title">
+                  <span class="calendar-month-number" id="calendar-month-number">01</span>
+                  <div class="calendar-month-meta">
+                    <h2 id="calendar-title">JANUARY</h2>
+                    <span class="calendar-year" id="calendar-year">2027</span>
+                  </div>
+                </div>
+                <span class="calendar-sun" aria-hidden="true"></span>
+              </div>
+              <div class="calendar-date-panel" id="calendar-date-panel" tabindex="0" aria-label="日历位置，可拖动调整">
+                <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="月历日期"></div>
+                <div class="calendar-legend" aria-label="日期标记说明">
+                  <span><i class="legend-swatch china-festival-swatch"></i>中式节日</span>
+                  <span><i class="legend-swatch western-swatch"></i>西方节日</span>
+                  <span id="lunar-legend"><i class="legend-swatch lunar-swatch"></i>农历</span>
+                </div>
+              </div>
+              <div class="calendar-footer">
+                <span>把风景，留在余白里。</span>
+                <span id="day-count">31 DAYS TO BLOOM</span>
+              </div>
+            </div>
+          </article>
+          <div class="calendar-stand" aria-hidden="true"></div>
+          <p class="print-hint">两种排版均使用 A6 纸。竖版可拖动照片调整裁切位置，也可移动月份、日历和照片说明。</p>
+        </section>
+
+        <aside class="photo-panel" aria-label="照片设置">
+          <div class="photo-panel-top">
+            <span class="section-index">01 / YOUR PHOTO</span>
+            <span class="tiny-flower" aria-hidden="true">✿</span>
+          </div>
+          <h2>让这个月，<br />从一张照片开始。</h2>
+          <p class="photo-description">选择一张让你心动的照片，为每个月留下自己的小小注脚。</p>
+          <button class="upload-card" id="upload-card" type="button">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <span class="upload-card-title">从设备选择照片</span>
+            <span class="upload-card-subtitle">JPG、PNG 或 WebP</span>
+          </button>
+          <div class="photo-caption-controls">
+            <h3>照片文字（可选）</h3>
+            <label class="style-control caption-control">
+              <span>地点</span>
+              <input id="photo-caption-input-zh" type="text" maxlength="60" placeholder="例如：杭州 · 西湖" />
+            </label>
+            <label class="style-control caption-control">
+              <span>英文地点</span>
+              <input id="photo-caption-input-en" type="text" maxlength="80" placeholder="e.g. West Lake, Hangzhou" />
+            </label>
+            <label class="style-control">
+              <span>地点透明框颜色</span>
+              <input id="photo-caption-color" type="color" value="#0f222b" />
+            </label>
+            <p>文字会浮在照片上，可直接拖动调整位置。</p>
+            <p id="translation-status" role="status">输入地点后尝试本地翻译；英文也可自行修改。</p>
+          </div>
+          <div class="portrait-style-controls" id="portrait-style-controls">
+            <h3>竖版样式</h3>
+            <label class="style-control">
+              <span>月份文字颜色</span>
+              <input id="month-title-color" type="color" value="#e7fff8" />
+            </label>
+            <label class="style-control">
+              <span>月份字体</span>
+              <select id="month-title-font">
+                <option value="serif">宋体 / 衬线</option>
+                <option value="sans">无衬线</option>
+                <option value="rounded">圆润字体</option>
+                <option value="georgia">经典衬线</option>
+                <option value="baskerville">复古衬线</option>
+                <option value="didot">优雅细衬线</option>
+                <option value="mono">打字机</option>
+                <option value="script">手写体</option>
+              </select>
+            </label>
+            <label class="style-control">
+              <span>日历透明框颜色</span>
+              <select id="calendar-panel-color">
+                <option value="#0f222b">深海蓝</option>
+                <option value="#252525">炭黑</option>
+                <option value="#485744">森林绿</option>
+                <option value="#765348">暖陶棕</option>
+                <option value="#665967">烟紫灰</option>
+              </select>
+            </label>
+            <label class="style-control range-control">
+              <span>日历透明框不透明度</span>
+              <input id="calendar-panel-opacity" type="range" min="0" max="100" value="14" />
+              <output id="calendar-panel-opacity-value" for="calendar-panel-opacity">14%</output>
+            </label>
+            <label class="style-control range-control">
+              <span>竖版日历文字大小</span>
+              <input id="portrait-calendar-text-size" type="range" min="70" max="140" step="5" value="100" />
+              <output id="portrait-calendar-text-size-value" for="portrait-calendar-text-size">100%</output>
+            </label>
+          </div>
+          <div class="landscape-style-controls" id="landscape-style-controls" hidden>
+            <h3>横版样式</h3>
+            <label class="style-control">
+              <span>日历背景颜色</span>
+              <select id="landscape-calendar-background">
+                <option value="#f8f4e9">奶油白</option>
+                <option value="#ffffff">纯白</option>
+                <option value="#e7eddf">鼠尾草绿</option>
+                <option value="#f3e7e0">暖陶粉</option>
+                <option value="#e5ebef">雾霭蓝</option>
+              </select>
+            </label>
+            <label class="style-control range-control">
+              <span>横版日历文字大小</span>
+              <input id="landscape-calendar-text-size" type="range" min="70" max="140" step="5" value="100" />
+              <output id="landscape-calendar-text-size-value" for="landscape-calendar-text-size">100%</output>
+            </label>
+          </div>
+          <div class="photo-tip">
+            <span class="tip-mark" aria-hidden="true">✳</span>
+            <p>竖版照片满版，可移动月份和日历；横版固定为图片在上、日历在下。两种版式均使用 A6 纸张。</p>
+          </div>
+          <div class="swatch-row" aria-label="灵感色板">
+            <span style="--swatch: #dbb2a1"></span>
+            <span style="--swatch: #a9ad8c"></span>
+            <span style="--swatch: #e4d7b8"></span>
+            <span style="--swatch: #c8c0b4"></span>
+            <small>GARDEN PALETTE</small>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="page-footer">
+        <span>为平凡日子，留一朵小花。</span>
+        <span>MADE WITH CARE · 2027</span>
+      </footer>
+    </main>
+    <section id="print-pages" aria-label="整年日历打印页面"></section>
+    <article id="calendar-cover" class="calendar-cover" hidden>
+      <span class="cover-mark">✳</span>
+      <p class="cover-kicker">A YEAR IN LITTLE MOMENTS</p>
+      <h1 id="cover-title">Calendar</h1>
+      <p id="cover-subtitle">2027</p>
+      <span class="cover-rule"></span>
+      <p class="cover-note">把喜欢的日子，一页页收藏。</p>
+    </article>
+    <script src="./i18n.js"></script>
+    <script src="./app.js"></script>
+    <script src="./project.js"></script>
+  </body>
+</html>

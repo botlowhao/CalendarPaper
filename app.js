@@ -721,7 +721,15 @@ async function printFullYear() {
     activeMonth = month;
     renderCalendar();
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    pageNodes.push(calendarPoster.cloneNode(true));
+    const page = calendarPoster.cloneNode(true);
+    if (page.dataset.layout === "portrait") {
+      const datePanel = page.querySelector("#calendar-date-panel");
+      const currentTop = Number.parseFloat(datePanel.style.top);
+      datePanel.style.top = `${Math.min(Number.isFinite(currentTop) ? currentTop : 76, 68)}%`;
+      datePanel.style.maxHeight = "none";
+      datePanel.style.overflow = "visible";
+    }
+    pageNodes.push(page);
   }
   activeMonth = savedMonth;
   renderCalendar();

@@ -724,9 +724,10 @@ async function printFullYear() {
     const page = calendarPoster.cloneNode(true);
     if (page.dataset.layout === "portrait") {
       const datePanel = page.querySelector("#calendar-date-panel");
-      const currentTop = Number.parseFloat(datePanel.style.top);
-      datePanel.style.top = `${Math.min(Number.isFinite(currentTop) ? currentTop : 76, 68)}%`;
-      datePanel.style.maxHeight = "none";
+      const top = Number.parseFloat(datePanel.style.top);
+      const centerY = Number.isFinite(top) ? Math.min(Math.max(top, 0), 100) : 76;
+      const available = Math.min(centerY, 100 - centerY);
+      datePanel.style.maxHeight = `${Math.max(2 * available - 0.4, 4)}%`;
       datePanel.style.overflow = "visible";
     }
     pageNodes.push(page);

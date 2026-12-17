@@ -726,8 +726,11 @@ async function printFullYear() {
       const datePanel = page.querySelector("#calendar-date-panel");
       const top = Number.parseFloat(datePanel.style.top);
       const centerY = Number.isFinite(top) ? Math.min(Math.max(top, 0), 100) : 76;
-      const available = Math.min(centerY, 100 - centerY);
-      datePanel.style.maxHeight = `${Math.max(2 * available - 0.4, 4)}%`;
+      // Anchor from below so Chromium does not paginate the untransformed panel.
+      datePanel.style.bottom = `${100 - centerY}%`;
+      datePanel.style.top = "auto";
+      datePanel.style.transform = "translate(-50%, 50%)";
+      datePanel.style.maxHeight = "none";
       datePanel.style.overflow = "visible";
     }
     pageNodes.push(page);

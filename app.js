@@ -143,8 +143,10 @@ const yearLabel = document.querySelector("#year-label");
 const printBooklet = document.querySelector("#print-booklet");
 const coverTitleInput = document.querySelector("#cover-title-input");
 const coverSubtitleInput = document.querySelector("#cover-subtitle-input");
+const coverNoteInput = document.querySelector("#cover-note-input");
 const coverTitle = document.querySelector("#cover-title");
 const coverSubtitle = document.querySelector("#cover-subtitle");
+const coverNote = document.querySelector("#cover-note");
 const coverPhotoCount = document.querySelector("#cover-photo-count");
 const coverPhotoInput = document.querySelector("#cover-photo-input");
 const coverPhotoSlotInput = document.querySelector("#cover-photo-slot-input");
@@ -155,8 +157,11 @@ const coverPreviewInner = document.querySelector("#cover-preview-inner");
 const calendarCover = document.querySelector("#calendar-cover");
 let coverPhotoFiles = [];
 let coverPhotoUrls = [];
+let coverPhotoPositions = [];
 let coverPhotoSelectionVersion = 0;
 let selectedCoverPhotoSlot = null;
+let coverPhotoDrag = null;
+let suppressCoverPhotoClick = false;
 const printPages = document.querySelector("#print-pages");
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarPoster = document.querySelector("#calendar-poster");
@@ -732,6 +737,11 @@ function renderCoverTitle() {
   calendarCover.style.setProperty("--cover-title-size", `${Math.max(11, Math.min(20, 280 / title.length))}pt`);
 }
 
+function renderCoverNote() {
+  const text = coverNoteInput.value;
+  coverNote.textContent = text === coverNoteInput.defaultValue ? localizeText(text) : text;
+}
+
 function renderCoverPhotos() {
   const count = Number(coverPhotoCount.value);
   calendarCover.classList.toggle("has-photos", count > 0);
@@ -747,24 +757,28 @@ function renderCoverPhotos() {
     const hasPhoto = Boolean(coverPhotoUrls[index]);
     slot.classList.toggle("is-empty", !hasPhoto);
     const label = language === "en"
-      ? `${hasPhoto ? "Replace" : "Add"} cover photo ${index + 1}`
-      : `${hasPhoto ? "替换" : "添加"}第 ${index + 1} 张封面照片`;
+      ? `${hasPhoto ? "Replace or drag to crop" : "Add"} cover photo ${index + 1}`
+      : hasPhoto ? `替换或拖动调整第 ${index + 1} 张封面照片` : `添加第 ${index + 1} 张封面照片`;
     slot.setAttribute("aria-label", label);
     slot.title = label;
     if (coverPhotoUrls[index]) {
       const image = document.createElement("img");
       image.src = coverPhotoUrls[index];
       image.alt = "";
+      image.draggable = false;
+      const position = coverPhotoPositions[index] || { x: 50, y: 50 };
+      image.style.objectPosition = `${position.x}% ${position.y}%`;
       slot.append(image);
     }
     coverPhotosGrid.append(slot);
   }
 }
 
-function setCoverPhotos(files) {
+function setCoverPhotos(files, positions = []) {
   coverPhotoSelectionVersion += 1;
   coverPhotoUrls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
   coverPhotoFiles = [...files];
+  coverPhotoPositions = positions.map((position) => position ? { ...position } : null);
   coverPhotoUrls = coverPhotoFiles.map((file) => file ? URL.createObjectURL(file) : null);
   renderCoverPhotos();
 }
@@ -791,9 +805,22 @@ async function chooseCoverPhotos(files, slotIndex = null) {
     const updated = Array.from({ length: Math.max(coverPhotoFiles.length, slotIndex + 1) },
       (_, index) => coverPhotoFiles[index] ?? null);
     updated[slotIndex] = files[0];
-    setCoverPhotos(updated);
+    const positions = Array.from({ length: updated.length }, (_, index) => coverPhotoPositions[index] ?? null);
+    positions[slotIndex] = null;
+    setCoverPhotos(updated, positions);
   }
   scheduleProjectSave();
+}
+
+function setCoverPhotoPosition(index, x, y) {
+  const position = {
+    x: Math.min(100, Math.max(0, x)),
+    y: Math.min(100, Math.max(0, y)),
+  };
+  while (coverPhotoPositions.length <= index) coverPhotoPositions.push(null);
+  coverPhotoPositions[index] = position;
+  const image = coverPhotosGrid.querySelector(`[data-index="${index}"] img`);
+  if (image) image.style.objectPosition = `${position.x}% ${position.y}%`;
 }
 
 async function printFullYear() {
@@ -860,11 +887,13 @@ function usePhoto(file) {
   scheduleProjectSave();
 }
 
+renderCoverNote();
 renderMonthButtons();
 renderCalendar();
 document.querySelector("#language-select").addEventListener("change", (event) => {
   language = event.currentTarget.value;
   renderStaticTranslations();
+  renderCoverNote();
   renderCoverPhotos();
   renderYearLabels();
   renderMonthButtons();
@@ -874,12 +903,73 @@ yearSelect.value = String(year);
 yearSelect.addEventListener("change", () => selectYear(yearSelect.value));
 coverTitleInput.addEventListener("input", renderCoverTitle);
 coverSubtitleInput.addEventListener("input", () => { coverSubtitle.textContent = coverSubtitleInput.value || String(year); });
+coverNoteInput.addEventListener("input", renderCoverNote);
 coverPhotoCount.addEventListener("change", renderCoverPhotos);
 coverPhotosGrid.addEventListener("click", (event) => {
+  if (suppressCoverPhotoClick && event.detail !== 0) {
+    suppressCoverPhotoClick = false;
+    return;
+  }
   const slot = event.target.closest(".cover-photo-slot");
   if (!slot) return;
   selectedCoverPhotoSlot = Number(slot.dataset.index);
   coverPhotoSlotInput.click();
+});
+coverPhotosGrid.addEventListener("pointerdown", (event) => {
+  const slot = event.target.closest(".cover-photo-slot");
+  const image = slot?.querySelector("img");
+  if (!image || event.button !== 0 || !image.naturalWidth || !image.naturalHeight) return;
+  const rect = slot.getBoundingClientRect();
+  const scale = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+  const index = Number(slot.dataset.index);
+  const position = coverPhotoPositions[index] || { x: 50, y: 50 };
+  coverPhotoDrag = {
+    slot, index, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    x: position.x, y: position.y,
+    excessX: Math.max(0, image.naturalWidth * scale - rect.width),
+    excessY: Math.max(0, image.naturalHeight * scale - rect.height),
+    moved: false,
+  };
+  slot.setPointerCapture(event.pointerId);
+});
+coverPhotosGrid.addEventListener("pointermove", (event) => {
+  if (!coverPhotoDrag || event.pointerId !== coverPhotoDrag.pointerId) return;
+  const dx = event.clientX - coverPhotoDrag.startX;
+  const dy = event.clientY - coverPhotoDrag.startY;
+  if (Math.hypot(dx, dy) < 4 && !coverPhotoDrag.moved) return;
+  coverPhotoDrag.moved = true;
+  coverPhotoDrag.slot.classList.add("is-dragging");
+  setCoverPhotoPosition(
+    coverPhotoDrag.index,
+    coverPhotoDrag.x - (coverPhotoDrag.excessX > 0.1 ? dx / coverPhotoDrag.excessX * 100 : 0),
+    coverPhotoDrag.y - (coverPhotoDrag.excessY > 0.1 ? dy / coverPhotoDrag.excessY * 100 : 0),
+  );
+});
+function finishCoverPhotoDrag(event) {
+  if (!coverPhotoDrag || event.pointerId !== coverPhotoDrag.pointerId) return;
+  const { slot, moved } = coverPhotoDrag;
+  coverPhotoDrag = null;
+  slot.classList.remove("is-dragging");
+  if (slot.hasPointerCapture(event.pointerId)) slot.releasePointerCapture(event.pointerId);
+  if (moved) {
+    suppressCoverPhotoClick = true;
+    setTimeout(() => { suppressCoverPhotoClick = false; }, 0);
+    scheduleProjectSave();
+  }
+}
+coverPhotosGrid.addEventListener("pointerup", finishCoverPhotoDrag);
+coverPhotosGrid.addEventListener("pointercancel", finishCoverPhotoDrag);
+coverPhotosGrid.addEventListener("keydown", (event) => {
+  const slot = event.target.closest(".cover-photo-slot");
+  if (!slot?.querySelector("img")) return;
+  const steps = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] };
+  const step = steps[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const index = Number(slot.dataset.index);
+  const position = coverPhotoPositions[index] || { x: 50, y: 50 };
+  setCoverPhotoPosition(index, position.x - step[0], position.y - step[1]);
+  scheduleProjectSave();
 });
 document.querySelector("#choose-cover-photos").addEventListener("click", () => coverPhotoInput.click());
 document.querySelector("#remove-cover-photos").addEventListener("click", () => {

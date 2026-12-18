@@ -351,7 +351,7 @@ h1 em {
 .calendar-cover h1 { margin: 0; font-size: 30pt; font-weight: 500; }
 .calendar-cover #cover-subtitle { margin: 3mm 0; color: #85866e; font: 13pt sans-serif; letter-spacing: .2em; }
 .cover-rule { display: block; width: 18mm; margin: 9mm auto; border-top: 1px solid #c8b99b; }
-.calendar-cover .cover-note { margin-top: 15mm; color: #77776d; font-size: 9pt; letter-spacing: .12em; }
+.calendar-cover .cover-note { margin-top: 15mm; color: #77776d; font-size: 9pt; letter-spacing: .12em; overflow-wrap: anywhere; }
 
 .calendar-cover.has-photos { padding: 10mm 12mm; }
 .calendar-cover.has-photos .cover-mark { font-size: 18pt; }
@@ -384,6 +384,8 @@ h1 em {
   font: 16pt sans-serif;
 }
 .cover-preview .cover-photo-slot:focus-visible { outline: 2px solid #747b5e; outline-offset: -2px; }
+.cover-preview .cover-photo-slot:not(.is-empty) { cursor: grab; touch-action: none; }
+.cover-preview .cover-photo-slot.is-dragging { cursor: grabbing; }
 .cover-photo-slot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 #print-pages { display: none; }

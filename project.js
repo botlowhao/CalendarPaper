@@ -64,8 +64,10 @@ function captureProject() {
     language,
     coverTitle: coverTitleInput.value,
     coverSubtitle: coverSubtitleInput.value,
+    coverNote: coverNoteInput.value,
     coverPhotoCount: Number(coverPhotoCount.value),
     coverPhotos: [...coverPhotoFiles],
+    coverPhotoPositions: coverPhotoPositions.map((position) => position ? { ...position } : null),
     maps: Object.fromEntries(Object.entries(projectMaps).map(([name, map]) => [name, [...map]])),
     photos: [...photoFiles],
   };
@@ -90,6 +92,7 @@ function validateProject(project) {
     || !["zh", "en"].includes(project.language)
     || typeof project.coverTitle !== "string" || project.coverTitle.length > 40
     || typeof project.coverSubtitle !== "string" || project.coverSubtitle.length > 40
+    || (project.coverNote !== undefined && (typeof project.coverNote !== "string" || project.coverNote.length > 40))
     || !project.maps || typeof project.maps !== "object") {
     throw new Error("Invalid project");
   }
@@ -103,6 +106,11 @@ function validateProject(project) {
       || !project.coverPhotos.every((photo) => photo === null || (photo instanceof Blob && photo.size > 0))) {
       throw new Error("Invalid cover photos");
     }
+  }
+  if (project.coverPhotoPositions !== undefined
+    && (!Array.isArray(project.coverPhotoPositions) || project.coverPhotoPositions.length > 9
+      || !project.coverPhotoPositions.every((position) => position === null || isPosition(position)))) {
+    throw new Error("Invalid cover photo positions");
   }
 }
 
@@ -128,10 +136,12 @@ function applyProject(project) {
   selectYear(project.year);
   coverTitleInput.value = project.coverTitle;
   coverSubtitleInput.value = project.coverSubtitle;
+  coverNoteInput.value = project.coverNote ?? coverNoteInput.defaultValue;
   renderCoverTitle();
+  renderCoverNote();
   coverSubtitle.textContent = project.coverSubtitle || String(year);
   coverPhotoCount.value = String(project.coverPhotoCount ?? 0);
-  setCoverPhotos(project.coverPhotos ?? []);
+  setCoverPhotos(project.coverPhotos ?? [], project.coverPhotoPositions ?? []);
   selectMonth(project.activeMonth);
 }
 

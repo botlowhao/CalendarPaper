@@ -65,6 +65,7 @@
             <h2>日历封面</h2>
             <label class="style-control"><span>封面标题</span><input id="cover-title-input" type="text" maxlength="40" value="Calendar" /></label>
             <label class="style-control"><span>副标题</span><input id="cover-subtitle-input" type="text" maxlength="40" value="2027" /></label>
+            <label class="style-control"><span>封面文字</span><input id="cover-note-input" type="text" maxlength="40" value="把喜欢的日子，一页页收藏。" /></label>
             <label class="style-control"><span>封面照片排版</span>
               <select id="cover-photo-count">
                 <option value="0">纯文字</option>
@@ -79,6 +80,7 @@
               <input id="cover-photo-input" type="file" accept="image/*" multiple hidden />
               <input id="cover-photo-slot-input" type="file" accept="image/*" hidden />
               <p>点击封面上的照片位置，可单独添加或替换。</p>
+              <p>拖动照片可调整裁切位置。</p>
               <p>可一次选择多张，未选满的位置留空；重新选择会替换全部封面照片。</p>
             </div>
             <div class="cover-preview" id="cover-preview" aria-label="封面预览">
@@ -90,7 +92,7 @@
                   <p id="cover-subtitle">2027</p>
                   <div class="cover-photos" id="cover-photos" hidden></div>
                   <span class="cover-rule"></span>
-                  <p class="cover-note">把喜欢的日子，一页页收藏。</p>
+                  <p class="cover-note" id="cover-note"></p>
                 </article>
               </div>
             </div>

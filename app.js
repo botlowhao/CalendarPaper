@@ -145,6 +145,16 @@ const coverTitleInput = document.querySelector("#cover-title-input");
 const coverSubtitleInput = document.querySelector("#cover-subtitle-input");
 const coverTitle = document.querySelector("#cover-title");
 const coverSubtitle = document.querySelector("#cover-subtitle");
+const coverPhotoCount = document.querySelector("#cover-photo-count");
+const coverPhotoInput = document.querySelector("#cover-photo-input");
+const coverPhotoActions = document.querySelector("#cover-photo-actions");
+const coverPhotosGrid = document.querySelector("#cover-photos");
+const coverPreview = document.querySelector("#cover-preview");
+const coverPreviewInner = document.querySelector("#cover-preview-inner");
+const calendarCover = document.querySelector("#calendar-cover");
+let coverPhotoFiles = [];
+let coverPhotoUrls = [];
+let coverPhotoSelectionVersion = 0;
 const printPages = document.querySelector("#print-pages");
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarPoster = document.querySelector("#calendar-poster");
@@ -714,7 +724,68 @@ function selectYear(nextYear) {
   renderCalendar();
 }
 
+function renderCoverTitle() {
+  const title = coverTitleInput.value || "Calendar";
+  coverTitle.textContent = title;
+  calendarCover.style.setProperty("--cover-title-size", `${Math.max(11, Math.min(20, 280 / title.length))}pt`);
+}
+
+function renderCoverPhotos() {
+  const count = Number(coverPhotoCount.value);
+  calendarCover.classList.toggle("has-photos", count > 0);
+  coverPhotoActions.hidden = count === 0;
+  coverPhotosGrid.hidden = count === 0;
+  coverPhotosGrid.style.setProperty("--cover-columns", Math.sqrt(count) || 1);
+  coverPhotosGrid.replaceChildren();
+  for (let index = 0; index < count; index += 1) {
+    const slot = document.createElement("div");
+    slot.className = "cover-photo-slot";
+    if (coverPhotoUrls[index]) {
+      const image = document.createElement("img");
+      image.src = coverPhotoUrls[index];
+      image.alt = "";
+      slot.append(image);
+    }
+    coverPhotosGrid.append(slot);
+  }
+}
+
+function setCoverPhotos(files) {
+  coverPhotoSelectionVersion += 1;
+  coverPhotoUrls.forEach((url) => URL.revokeObjectURL(url));
+  coverPhotoFiles = [...files];
+  coverPhotoUrls = coverPhotoFiles.map((file) => URL.createObjectURL(file));
+  renderCoverPhotos();
+}
+
+async function chooseCoverPhotos(files) {
+  if (!files.length) return;
+  const selectionVersion = ++coverPhotoSelectionVersion;
+  if (files.length > Number(coverPhotoCount.value)) {
+    window.alert(localizeText("选择的封面照片数量超过了当前排版的数量。"));
+    return;
+  }
+  try {
+    await Promise.all(files.map((file) => validatePhoto(file)));
+  } catch (error) {
+    if (selectionVersion !== coverPhotoSelectionVersion) return;
+    console.error("读取封面照片失败：", error);
+    window.alert(localizeText("封面照片无法读取，请选择有效的图片文件。"));
+    return;
+  }
+  if (selectionVersion !== coverPhotoSelectionVersion) return;
+  setCoverPhotos(files);
+  scheduleProjectSave();
+}
+
 async function printFullYear() {
+  try {
+    await Promise.all([...coverPhotosGrid.querySelectorAll("img")].map((image) => image.decode()));
+  } catch (error) {
+    console.error("读取封面照片失败：", error);
+    window.alert(localizeText("封面照片无法读取，请选择有效的图片文件。"));
+    return;
+  }
   const savedMonth = activeMonth;
   const pageNodes = [];
   for (let month = 0; month < 12; month += 1) {
@@ -738,7 +809,7 @@ async function printFullYear() {
   activeMonth = savedMonth;
   renderCalendar();
   printPages.replaceChildren();
-  const cover = document.querySelector("#calendar-cover").cloneNode(true);
+  const cover = calendarCover.cloneNode(true);
   cover.hidden = false;
   cover.classList.add("print-cover-page");
   printPages.append(cover, ...pageNodes);
@@ -782,8 +853,22 @@ document.querySelector("#language-select").addEventListener("change", (event) =>
 });
 yearSelect.value = String(year);
 yearSelect.addEventListener("change", () => selectYear(yearSelect.value));
-coverTitleInput.addEventListener("input", () => { coverTitle.textContent = coverTitleInput.value || "Calendar"; });
+coverTitleInput.addEventListener("input", renderCoverTitle);
 coverSubtitleInput.addEventListener("input", () => { coverSubtitle.textContent = coverSubtitleInput.value || String(year); });
+coverPhotoCount.addEventListener("change", renderCoverPhotos);
+document.querySelector("#choose-cover-photos").addEventListener("click", () => coverPhotoInput.click());
+document.querySelector("#remove-cover-photos").addEventListener("click", () => {
+  setCoverPhotos([]);
+  scheduleProjectSave();
+});
+coverPhotoInput.addEventListener("change", () => {
+  const files = [...coverPhotoInput.files];
+  coverPhotoInput.value = "";
+  chooseCoverPhotos(files);
+});
+new ResizeObserver(() => {
+  coverPreviewInner.style.setProperty("--cover-preview-scale", coverPreview.clientWidth / calendarCover.offsetWidth);
+}).observe(coverPreview);
 printBooklet.addEventListener("click", printFullYear);
 window.addEventListener("afterprint", () => {
   printPages.replaceChildren();

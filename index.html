@@ -65,6 +65,33 @@
             <h2>日历封面</h2>
             <label class="style-control"><span>封面标题</span><input id="cover-title-input" type="text" maxlength="40" value="Calendar" /></label>
             <label class="style-control"><span>副标题</span><input id="cover-subtitle-input" type="text" maxlength="40" value="2027" /></label>
+            <label class="style-control"><span>封面照片排版</span>
+              <select id="cover-photo-count">
+                <option value="0">纯文字</option>
+                <option value="1">1 张照片</option>
+                <option value="4">4 张照片</option>
+                <option value="9">9 张照片</option>
+              </select>
+            </label>
+            <div class="cover-photo-actions" id="cover-photo-actions" hidden>
+              <button id="choose-cover-photos" type="button">选择封面照片</button>
+              <button id="remove-cover-photos" type="button">移除封面照片</button>
+              <input id="cover-photo-input" type="file" accept="image/*" multiple hidden />
+              <p>可一次选择多张，未选满的位置留空；重新选择会替换全部封面照片。</p>
+            </div>
+            <div class="cover-preview" id="cover-preview" aria-label="封面预览">
+              <div class="cover-preview-inner" id="cover-preview-inner">
+                <article id="calendar-cover" class="calendar-cover">
+                  <span class="cover-mark">✳</span>
+                  <p class="cover-kicker">A YEAR IN LITTLE MOMENTS</p>
+                  <h1 id="cover-title">Calendar</h1>
+                  <p id="cover-subtitle">2027</p>
+                  <div class="cover-photos" id="cover-photos" hidden></div>
+                  <span class="cover-rule"></span>
+                  <p class="cover-note">把喜欢的日子，一页页收藏。</p>
+                </article>
+              </div>
+            </div>
             <p>整年导出时会将封面作为 PDF 首页。</p>
           </section>
           <section class="project-controls" aria-label="工程文件">
@@ -290,14 +317,6 @@
       </footer>
     </main>
     <section id="print-pages" aria-label="整年日历打印页面"></section>
-    <article id="calendar-cover" class="calendar-cover" hidden>
-      <span class="cover-mark">✳</span>
-      <p class="cover-kicker">A YEAR IN LITTLE MOMENTS</p>
-      <h1 id="cover-title">Calendar</h1>
-      <p id="cover-subtitle">2027</p>
-      <span class="cover-rule"></span>
-      <p class="cover-note">把喜欢的日子，一页页收藏。</p>
-    </article>
     <script src="./i18n.js"></script>
     <script src="./app.js"></script>
     <script src="./project.js"></script>

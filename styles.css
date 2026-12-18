@@ -257,7 +257,8 @@ h1 em {
   gap: 5px;
 }
 
-.cover-editor input {
+.cover-editor input,
+.cover-editor select {
   width: 100%;
   min-width: 0;
   padding: 5px 7px;
@@ -266,6 +267,39 @@ h1 em {
   background: #fffefa;
   color: #626456;
   font: inherit;
+}
+
+.cover-photo-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.cover-photo-actions button {
+  padding: 7px;
+  border: 1px solid #d5d2c4;
+  border-radius: 3px;
+  background: var(--paper);
+  font-size: 11px;
+}
+
+.cover-photo-actions p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cover-preview {
+  width: 100%;
+  aspect-ratio: 105 / 148;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(57, 59, 50, .14);
+}
+
+.cover-preview-inner {
+  width: 105mm;
+  transform: scale(var(--cover-preview-scale, .4));
+  transform-origin: top left;
 }
 
 .project-controls {
@@ -318,6 +352,25 @@ h1 em {
 .calendar-cover #cover-subtitle { margin: 3mm 0; color: #85866e; font: 13pt sans-serif; letter-spacing: .2em; }
 .cover-rule { display: block; width: 18mm; margin: 9mm auto; border-top: 1px solid #c8b99b; }
 .calendar-cover .cover-note { margin-top: 15mm; color: #77776d; font-size: 9pt; letter-spacing: .12em; }
+
+.calendar-cover.has-photos { padding: 10mm 12mm; }
+.calendar-cover.has-photos .cover-mark { font-size: 18pt; }
+.calendar-cover.has-photos .cover-kicker { margin: 4mm 0 3mm; }
+.calendar-cover.has-photos h1 { font-size: var(--cover-title-size, 20pt); line-height: 1.1; overflow-wrap: anywhere; }
+.calendar-cover.has-photos #cover-subtitle { margin: 2mm 0; font-size: 10pt; overflow-wrap: anywhere; }
+.calendar-cover.has-photos .cover-rule { margin: 4mm auto; }
+.calendar-cover.has-photos .cover-note { margin-top: 4mm; font-size: 8pt; }
+.cover-photos {
+  display: grid;
+  grid-template-columns: repeat(var(--cover-columns), 1fr);
+  grid-template-rows: repeat(var(--cover-columns), 1fr);
+  gap: 1mm;
+  width: 72mm;
+  height: 72mm;
+  margin: 5mm auto 0;
+}
+.cover-photo-slot { overflow: hidden; background: #e6e1d5; }
+.cover-photo-slot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 #print-pages { display: none; }
 

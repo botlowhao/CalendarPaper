@@ -64,6 +64,8 @@ function captureProject() {
     language,
     coverTitle: coverTitleInput.value,
     coverSubtitle: coverSubtitleInput.value,
+    coverPhotoCount: Number(coverPhotoCount.value),
+    coverPhotos: [...coverPhotoFiles],
     maps: Object.fromEntries(Object.entries(projectMaps).map(([name, map]) => [name, [...map]])),
     photos: [...photoFiles],
   };
@@ -95,6 +97,13 @@ function validateProject(project) {
     validateEntries(project.maps[name], validator);
   }
   validateEntries(project.photos, (photo) => photo instanceof Blob && photo.size > 0);
+  if (project.coverPhotoCount !== undefined || project.coverPhotos !== undefined) {
+    if (![0, 1, 4, 9].includes(project.coverPhotoCount) || !Array.isArray(project.coverPhotos)
+      || project.coverPhotos.length > 9
+      || !project.coverPhotos.every((photo) => photo instanceof Blob && photo.size > 0)) {
+      throw new Error("Invalid cover photos");
+    }
+  }
 }
 
 function applyProject(project) {
@@ -119,8 +128,10 @@ function applyProject(project) {
   selectYear(project.year);
   coverTitleInput.value = project.coverTitle;
   coverSubtitleInput.value = project.coverSubtitle;
-  coverTitle.textContent = project.coverTitle || "Calendar";
+  renderCoverTitle();
   coverSubtitle.textContent = project.coverSubtitle || String(year);
+  coverPhotoCount.value = String(project.coverPhotoCount ?? 0);
+  setCoverPhotos(project.coverPhotos ?? []);
   selectMonth(project.activeMonth);
 }
 
@@ -237,6 +248,7 @@ async function exportProject() {
   try {
     const project = captureProject();
     project.photos = await Promise.all(project.photos.map(async ([key, photo]) => [key, await blobToDataUrl(photo)]));
+    project.coverPhotos = await Promise.all(project.coverPhotos.map(blobToDataUrl));
     const url = URL.createObjectURL(new Blob([JSON.stringify(project)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -262,8 +274,15 @@ async function importProject(file) {
       if (!Array.isArray(entry) || entry.length !== 2) throw new Error("Invalid photo entry");
       return [entry[0], dataUrlToBlob(entry[1])];
     });
+    if (project.coverPhotos !== undefined) {
+      if (!Array.isArray(project.coverPhotos)) throw new Error("Invalid cover photos");
+      project.coverPhotos = project.coverPhotos.map(dataUrlToBlob);
+    }
     validateProject(project);
-    await Promise.all(project.photos.map(([, photo]) => validatePhoto(photo)));
+    await Promise.all([
+      ...project.photos.map(([, photo]) => validatePhoto(photo)),
+      ...(project.coverPhotos ?? []).map(validatePhoto),
+    ]);
     if (!window.confirm(localizeText("导入工程将替换当前所有年份的设计和照片，是否继续？"))) return;
     applyProject(project);
     scheduleProjectSave();

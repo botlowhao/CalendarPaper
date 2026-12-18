@@ -100,7 +100,7 @@ function validateProject(project) {
   if (project.coverPhotoCount !== undefined || project.coverPhotos !== undefined) {
     if (![0, 1, 4, 9].includes(project.coverPhotoCount) || !Array.isArray(project.coverPhotos)
       || project.coverPhotos.length > 9
-      || !project.coverPhotos.every((photo) => photo instanceof Blob && photo.size > 0)) {
+      || !project.coverPhotos.every((photo) => photo === null || (photo instanceof Blob && photo.size > 0))) {
       throw new Error("Invalid cover photos");
     }
   }
@@ -248,7 +248,7 @@ async function exportProject() {
   try {
     const project = captureProject();
     project.photos = await Promise.all(project.photos.map(async ([key, photo]) => [key, await blobToDataUrl(photo)]));
-    project.coverPhotos = await Promise.all(project.coverPhotos.map(blobToDataUrl));
+    project.coverPhotos = await Promise.all(project.coverPhotos.map((photo) => photo ? blobToDataUrl(photo) : null));
     const url = URL.createObjectURL(new Blob([JSON.stringify(project)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -276,12 +276,12 @@ async function importProject(file) {
     });
     if (project.coverPhotos !== undefined) {
       if (!Array.isArray(project.coverPhotos)) throw new Error("Invalid cover photos");
-      project.coverPhotos = project.coverPhotos.map(dataUrlToBlob);
+      project.coverPhotos = project.coverPhotos.map((photo) => photo === null ? null : dataUrlToBlob(photo));
     }
     validateProject(project);
     await Promise.all([
       ...project.photos.map(([, photo]) => validatePhoto(photo)),
-      ...(project.coverPhotos ?? []).map(validatePhoto),
+      ...(project.coverPhotos ?? []).filter((photo) => photo !== null).map(validatePhoto),
     ]);
     if (!window.confirm(localizeText("导入工程将替换当前所有年份的设计和照片，是否继续？"))) return;
     applyProject(project);

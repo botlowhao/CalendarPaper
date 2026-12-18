@@ -18,6 +18,7 @@ const englishText = {
   "9 张照片": "9 photos",
   "选择封面照片": "Choose cover photos",
   "移除封面照片": "Remove cover photos",
+  "点击封面上的照片位置，可单独添加或替换。": "Click a photo space on the cover to add or replace it individually.",
   "可一次选择多张，未选满的位置留空；重新选择会替换全部封面照片。": "Select multiple photos at once; unfilled spaces stay empty. Selecting again replaces all cover photos.",
   "封面预览": "Cover preview",
   "选择的封面照片数量超过了当前排版的数量。": "You selected more photos than the current layout allows.",

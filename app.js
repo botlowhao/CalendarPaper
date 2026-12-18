@@ -147,6 +147,7 @@ const coverTitle = document.querySelector("#cover-title");
 const coverSubtitle = document.querySelector("#cover-subtitle");
 const coverPhotoCount = document.querySelector("#cover-photo-count");
 const coverPhotoInput = document.querySelector("#cover-photo-input");
+const coverPhotoSlotInput = document.querySelector("#cover-photo-slot-input");
 const coverPhotoActions = document.querySelector("#cover-photo-actions");
 const coverPhotosGrid = document.querySelector("#cover-photos");
 const coverPreview = document.querySelector("#cover-preview");
@@ -155,6 +156,7 @@ const calendarCover = document.querySelector("#calendar-cover");
 let coverPhotoFiles = [];
 let coverPhotoUrls = [];
 let coverPhotoSelectionVersion = 0;
+let selectedCoverPhotoSlot = null;
 const printPages = document.querySelector("#print-pages");
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarPoster = document.querySelector("#calendar-poster");
@@ -738,8 +740,17 @@ function renderCoverPhotos() {
   coverPhotosGrid.style.setProperty("--cover-columns", Math.sqrt(count) || 1);
   coverPhotosGrid.replaceChildren();
   for (let index = 0; index < count; index += 1) {
-    const slot = document.createElement("div");
+    const slot = document.createElement("button");
+    slot.type = "button";
     slot.className = "cover-photo-slot";
+    slot.dataset.index = String(index);
+    const hasPhoto = Boolean(coverPhotoUrls[index]);
+    slot.classList.toggle("is-empty", !hasPhoto);
+    const label = language === "en"
+      ? `${hasPhoto ? "Replace" : "Add"} cover photo ${index + 1}`
+      : `${hasPhoto ? "替换" : "添加"}第 ${index + 1} 张封面照片`;
+    slot.setAttribute("aria-label", label);
+    slot.title = label;
     if (coverPhotoUrls[index]) {
       const image = document.createElement("img");
       image.src = coverPhotoUrls[index];
@@ -752,16 +763,16 @@ function renderCoverPhotos() {
 
 function setCoverPhotos(files) {
   coverPhotoSelectionVersion += 1;
-  coverPhotoUrls.forEach((url) => URL.revokeObjectURL(url));
+  coverPhotoUrls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
   coverPhotoFiles = [...files];
-  coverPhotoUrls = coverPhotoFiles.map((file) => URL.createObjectURL(file));
+  coverPhotoUrls = coverPhotoFiles.map((file) => file ? URL.createObjectURL(file) : null);
   renderCoverPhotos();
 }
 
-async function chooseCoverPhotos(files) {
+async function chooseCoverPhotos(files, slotIndex = null) {
   if (!files.length) return;
   const selectionVersion = ++coverPhotoSelectionVersion;
-  if (files.length > Number(coverPhotoCount.value)) {
+  if (slotIndex === null && files.length > Number(coverPhotoCount.value)) {
     window.alert(localizeText("选择的封面照片数量超过了当前排版的数量。"));
     return;
   }
@@ -774,7 +785,14 @@ async function chooseCoverPhotos(files) {
     return;
   }
   if (selectionVersion !== coverPhotoSelectionVersion) return;
-  setCoverPhotos(files);
+  if (slotIndex === null) {
+    setCoverPhotos(files);
+  } else {
+    const updated = Array.from({ length: Math.max(coverPhotoFiles.length, slotIndex + 1) },
+      (_, index) => coverPhotoFiles[index] ?? null);
+    updated[slotIndex] = files[0];
+    setCoverPhotos(updated);
+  }
   scheduleProjectSave();
 }
 
@@ -847,6 +865,7 @@ renderCalendar();
 document.querySelector("#language-select").addEventListener("change", (event) => {
   language = event.currentTarget.value;
   renderStaticTranslations();
+  renderCoverPhotos();
   renderYearLabels();
   renderMonthButtons();
   renderCalendar();
@@ -856,6 +875,12 @@ yearSelect.addEventListener("change", () => selectYear(yearSelect.value));
 coverTitleInput.addEventListener("input", renderCoverTitle);
 coverSubtitleInput.addEventListener("input", () => { coverSubtitle.textContent = coverSubtitleInput.value || String(year); });
 coverPhotoCount.addEventListener("change", renderCoverPhotos);
+coverPhotosGrid.addEventListener("click", (event) => {
+  const slot = event.target.closest(".cover-photo-slot");
+  if (!slot) return;
+  selectedCoverPhotoSlot = Number(slot.dataset.index);
+  coverPhotoSlotInput.click();
+});
 document.querySelector("#choose-cover-photos").addEventListener("click", () => coverPhotoInput.click());
 document.querySelector("#remove-cover-photos").addEventListener("click", () => {
   setCoverPhotos([]);
@@ -865,6 +890,13 @@ coverPhotoInput.addEventListener("change", () => {
   const files = [...coverPhotoInput.files];
   coverPhotoInput.value = "";
   chooseCoverPhotos(files);
+});
+coverPhotoSlotInput.addEventListener("change", () => {
+  const files = [...coverPhotoSlotInput.files];
+  const slot = selectedCoverPhotoSlot;
+  coverPhotoSlotInput.value = "";
+  selectedCoverPhotoSlot = null;
+  if (slot !== null) chooseCoverPhotos(files, slot);
 });
 new ResizeObserver(() => {
   coverPreviewInner.style.setProperty("--cover-preview-scale", coverPreview.clientWidth / calendarCover.offsetWidth);

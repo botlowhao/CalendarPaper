@@ -92,7 +92,7 @@ function validateProject(project) {
     || !["zh", "en"].includes(project.language)
     || typeof project.coverTitle !== "string" || project.coverTitle.length > 40
     || typeof project.coverSubtitle !== "string" || project.coverSubtitle.length > 40
-    || (project.coverNote !== undefined && (typeof project.coverNote !== "string" || project.coverNote.length > 40))
+    || (project.coverNote !== undefined && (typeof project.coverNote !== "string" || project.coverNote.length > 200))
     || !project.maps || typeof project.maps !== "object") {
     throw new Error("Invalid project");
   }

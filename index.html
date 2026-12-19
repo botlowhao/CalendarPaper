@@ -83,19 +83,7 @@
               <p>拖动照片可调整裁切位置。</p>
               <p>可一次选择多张，未选满的位置留空；重新选择会替换全部封面照片。</p>
             </div>
-            <div class="cover-preview" id="cover-preview" aria-label="封面预览">
-              <div class="cover-preview-inner" id="cover-preview-inner">
-                <article id="calendar-cover" class="calendar-cover">
-                  <span class="cover-mark">✳</span>
-                  <p class="cover-kicker">A YEAR IN LITTLE MOMENTS</p>
-                  <h1 id="cover-title">Calendar</h1>
-                  <p id="cover-subtitle">2027</p>
-                  <div class="cover-photos" id="cover-photos" hidden></div>
-                  <span class="cover-rule"></span>
-                  <p class="cover-note" id="cover-note"></p>
-                </article>
-              </div>
-            </div>
+            <p>封面预览在右侧编辑区，点击上方「封面」查看。</p>
             <p>整年导出时会将封面作为 PDF 首页。</p>
           </section>
           <section class="project-controls" aria-label="工程文件">
@@ -142,6 +130,10 @@
 
         <section class="editor" aria-label="月历预览与照片设置">
           <div class="editor-toolbar">
+            <div class="view-switch" id="view-switch" role="group" aria-label="预览切换">
+              <button type="button" data-view="calendar" aria-pressed="true">月历</button>
+              <button type="button" data-view="cover" aria-pressed="false">封面</button>
+            </div>
             <div class="month-stepper" aria-label="切换月份">
               <button class="step-button" id="previous-month" type="button" aria-label="上一个月">←</button>
               <span id="current-month-label">一月 · JANUARY</span>
@@ -158,6 +150,7 @@
             <button class="text-button" id="remove-photo" type="button" hidden>移除照片</button>
           </div>
 
+          <div class="editor-view" id="editor-calendar-view">
           <article class="calendar-poster" id="calendar-poster" data-layout="portrait" data-photo-orientation="none" aria-label="月历预览">
             <div class="photo-frame" id="photo-frame">
               <img class="month-photo" id="month-photo" alt="" draggable="false" tabindex="0" hidden />
@@ -212,6 +205,19 @@
           </article>
           <div class="calendar-stand" aria-hidden="true"></div>
           <p class="print-hint">两种排版均使用 A6 纸。竖版可拖动照片调整裁切位置，也可移动月份、日历和照片说明。</p>
+          </div>
+
+          <div class="editor-view cover-editor-preview" id="cover-editor-preview" hidden>
+            <article id="calendar-cover" class="calendar-cover">
+              <span class="cover-mark">✳</span>
+              <p class="cover-kicker">A YEAR IN LITTLE MOMENTS</p>
+              <h1 id="cover-title">Calendar</h1>
+              <p id="cover-subtitle">2027</p>
+              <div class="cover-photos" id="cover-photos" hidden></div>
+              <span class="cover-rule"></span>
+              <p class="cover-note" id="cover-note"></p>
+            </article>
+          </div>
         </section>
 
         <aside class="photo-panel" aria-label="照片设置">

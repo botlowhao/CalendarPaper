@@ -152,8 +152,10 @@ const coverPhotoInput = document.querySelector("#cover-photo-input");
 const coverPhotoSlotInput = document.querySelector("#cover-photo-slot-input");
 const coverPhotoActions = document.querySelector("#cover-photo-actions");
 const coverPhotosGrid = document.querySelector("#cover-photos");
-const coverPreview = document.querySelector("#cover-preview");
-const coverPreviewInner = document.querySelector("#cover-preview-inner");
+const coverEditorPreview = document.querySelector("#cover-editor-preview");
+const editorCalendarView = document.querySelector("#editor-calendar-view");
+const viewSwitch = document.querySelector("#view-switch");
+const editorSection = document.querySelector(".editor");
 const calendarCover = document.querySelector("#calendar-cover");
 let coverPhotoFiles = [];
 let coverPhotoUrls = [];
@@ -988,9 +990,33 @@ coverPhotoSlotInput.addEventListener("change", () => {
   selectedCoverPhotoSlot = null;
   if (slot !== null) chooseCoverPhotos(files, slot);
 });
-new ResizeObserver(() => {
-  coverPreviewInner.style.setProperty("--cover-preview-scale", coverPreview.clientWidth / calendarCover.offsetWidth);
-}).observe(coverPreview);
+function updateCoverEditorScale() {
+  const coverWidth = calendarCover.offsetWidth;
+  const coverHeight = calendarCover.offsetHeight;
+  if (!coverWidth || !coverHeight || !coverEditorPreview.clientWidth) return;
+  const scale = Math.min(
+    coverEditorPreview.clientWidth / coverWidth,
+    1.2,
+  );
+  coverEditorPreview.style.setProperty("--cover-editor-scale", scale);
+}
+
+function setEditorView(view) {
+  const isCover = view === "cover";
+  editorSection.classList.toggle("view-cover", isCover);
+  editorCalendarView.hidden = isCover;
+  coverEditorPreview.hidden = !isCover;
+  viewSwitch.querySelectorAll("[data-view]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  });
+  if (isCover) updateCoverEditorScale();
+}
+
+viewSwitch.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-view]");
+  if (button) setEditorView(button.dataset.view);
+});
+new ResizeObserver(updateCoverEditorScale).observe(coverEditorPreview);
 printBooklet.addEventListener("click", printFullYear);
 window.addEventListener("afterprint", () => {
   printPages.replaceChildren();

@@ -120,6 +120,26 @@ let activeMonth = 0;
 function monthKey(month = activeMonth, selectedYear = year) {
   return `${selectedYear}-${month}`;
 }
+const stickerPresets = {
+  rabbit: {
+    label: "粉红兔子",
+    svg: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g><ellipse cx="32" cy="24" rx="9" ry="22" fill="#f7c4d0"/><ellipse cx="68" cy="24" rx="9" ry="22" fill="#f7c4d0"/><ellipse cx="32" cy="28" rx="5" ry="16" fill="#fbe2e8"/><ellipse cx="68" cy="28" rx="5" ry="16" fill="#fbe2e8"/><circle cx="50" cy="60" r="29" fill="#f8d3db"/><circle cx="41" cy="54" r="2.5" fill="#5c4148"/><circle cx="59" cy="54" r="2.5" fill="#5c4148"/><path d="M46 63c2 2 6 2 8 0" fill="none" stroke="#c96a80" stroke-width="2" stroke-linecap="round"/><circle cx="37" cy="68" r="3.4" fill="#f6a9bb" opacity=".85"/><circle cx="63" cy="68" r="3.4" fill="#f6a9bb" opacity=".85"/></g></svg>',
+  },
+  person: {
+    label: "插画小人",
+    svg: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g><circle cx="50" cy="30" r="16" fill="#f2d7a7"/><path d="M35 23c-4-5-4-11 1-14 5-3 11 1 12 6" fill="#4a3526"/><circle cx="44" cy="30" r="2.2" fill="#3c2a22"/><circle cx="56" cy="30" r="2.2" fill="#3c2a22"/><path d="M46 36c2 2 6 2 8 0" fill="none" stroke="#c9806a" stroke-width="2" stroke-linecap="round"/><path d="M50 46 30 88h40Z" fill="#7d9d8c"/><path d="M30 88h40v6H30Z" fill="#5f7d6e"/></g></svg>',
+  },
+  bear: {
+    label: "抱抱熊",
+    svg: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g><circle cx="27" cy="30" r="12" fill="#a97850"/><circle cx="73" cy="30" r="12" fill="#a97850"/><circle cx="27" cy="31" r="6" fill="#d8b48c"/><circle cx="73" cy="31" r="6" fill="#d8b48c"/><circle cx="50" cy="58" r="34" fill="#b98a63"/><circle cx="42" cy="52" r="2.6" fill="#4a3526"/><circle cx="58" cy="52" r="2.6" fill="#4a3526"/><ellipse cx="50" cy="67" rx="9" ry="7" fill="#d8b48c"/><path d="M46 61c2 3 6 3 8 0" fill="none" stroke="#4a3526" stroke-width="2" stroke-linecap="round"/></g></svg>',
+  },
+};
+const calendarStickers = new Map();
+const coverStickers = [];
+const stickerObjectUrls = new Map();
+let selectedStickerId = null;
+let stickerTarget = "calendar";
+let stickerDrag = null;
 const defaultPortraitStyle = {
   titleColor: "#e7fff8",
   titleFont: "serif",
@@ -157,6 +177,12 @@ const editorCalendarView = document.querySelector("#editor-calendar-view");
 const viewSwitch = document.querySelector("#view-switch");
 const editorSection = document.querySelector(".editor");
 const calendarCover = document.querySelector("#calendar-cover");
+const calendarStickerLayer = document.querySelector("#calendar-sticker-layer");
+const coverStickerLayer = document.querySelector("#cover-sticker-layer");
+const stickerPresetsContainer = document.querySelector("#sticker-presets");
+const stickerTargetLabel = document.querySelector("#sticker-target-label");
+const stickerImageInput = document.querySelector("#sticker-image-input");
+const addImageStickerButton = document.querySelector("#add-image-sticker");
 let coverPhotoFiles = [];
 let coverPhotoUrls = [];
 let coverPhotoPositions = [];
@@ -654,6 +680,7 @@ function renderCalendar() {
     button.setAttribute("aria-current", String(index === activeMonth));
   });
   renderPhoto();
+  renderStickers(calendarStickerLayer, calendarStickers.get(monthKey()) || []);
 }
 
 function renderPhoto() {
@@ -738,6 +765,188 @@ function renderCoverTitle() {
   coverTitle.textContent = title;
   calendarCover.style.setProperty("--cover-title-size", `${Math.max(11, Math.min(20, 280 / title.length))}pt`);
 }
+
+function updateStickerTarget() {
+  stickerTargetLabel.textContent = localizeText(stickerTarget === "cover" ? "添加到封面" : "添加到本月");
+}
+
+function renderStickerPresets() {
+  stickerPresetsContainer.replaceChildren();
+  for (const [type, preset] of Object.entries(stickerPresets)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sticker-preset";
+    button.innerHTML = preset.svg;
+    const label = document.createElement("span");
+    label.textContent = localizeText(preset.label);
+    button.append(label);
+    button.addEventListener("click", () => addSticker({ type }));
+    stickerPresetsContainer.append(button);
+  }
+}
+
+function renderStickers(layer, stickers) {
+  layer.replaceChildren();
+  for (const sticker of stickers) {
+    const element = document.createElement("div");
+    element.className = "sticker";
+    element.classList.toggle("is-selected", sticker.id === selectedStickerId);
+    element.dataset.id = sticker.id;
+    element.tabIndex = 0;
+    element.setAttribute("role", "group");
+    element.setAttribute("aria-label", localizeText("贴纸，可拖动或使用方向键移动"));
+    element.style.left = `${sticker.x}%`;
+    element.style.top = `${sticker.y}%`;
+    element.style.width = `${sticker.size}%`;
+    if (sticker.type === "image") {
+      let url = stickerObjectUrls.get(sticker.id);
+      if (!url) {
+        url = URL.createObjectURL(sticker.image);
+        stickerObjectUrls.set(sticker.id, url);
+      }
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "";
+      image.draggable = false;
+      element.append(image);
+    } else {
+      element.innerHTML = stickerPresets[sticker.type].svg;
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "sticker-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", localizeText("移除贴纸"));
+    const resize = document.createElement("span");
+    resize.className = "sticker-resize";
+    resize.setAttribute("aria-hidden", "true");
+    element.append(remove, resize);
+    layer.append(element);
+  }
+}
+
+function renderAllStickers() {
+  renderStickers(coverStickerLayer, coverStickers);
+  renderStickers(calendarStickerLayer, calendarStickers.get(monthKey()) || []);
+}
+
+function currentStickers() {
+  if (stickerTarget === "cover") return coverStickers;
+  const key = monthKey();
+  if (!calendarStickers.has(key)) calendarStickers.set(key, []);
+  return calendarStickers.get(key);
+}
+
+function addSticker(data) {
+  const sticker = { id: crypto.randomUUID(), ...data, x: 50, y: 50, size: 25 };
+  currentStickers().push(sticker);
+  selectedStickerId = sticker.id;
+  renderAllStickers();
+  scheduleProjectSave();
+}
+
+function removeSticker(id) {
+  const stickers = currentStickers();
+  const index = stickers.findIndex((sticker) => sticker.id === id);
+  if (index < 0) return;
+  stickers.splice(index, 1);
+  const url = stickerObjectUrls.get(id);
+  if (url) URL.revokeObjectURL(url);
+  stickerObjectUrls.delete(id);
+  selectedStickerId = null;
+  renderAllStickers();
+  scheduleProjectSave();
+}
+
+for (const layer of [calendarStickerLayer, coverStickerLayer]) {
+  layer.addEventListener("pointerdown", (event) => {
+    const element = event.target.closest(".sticker");
+    if (!element || event.button !== 0 || event.target.closest(".sticker-remove")) return;
+    const sticker = currentStickers().find((item) => item.id === element.dataset.id);
+    if (!sticker) return;
+    selectedStickerId = sticker.id;
+    layer.querySelectorAll(".sticker").forEach((item) => item.classList.toggle("is-selected", item === element));
+    const rect = layer.getBoundingClientRect();
+    stickerDrag = {
+      sticker, element, rect, pointerId: event.pointerId,
+      x: event.clientX, y: event.clientY, startX: sticker.x, startY: sticker.y,
+      size: sticker.size, resize: Boolean(event.target.closest(".sticker-resize")),
+    };
+    element.setPointerCapture(event.pointerId);
+    element.classList.add("is-dragging");
+    element.focus();
+    event.preventDefault();
+  });
+  layer.addEventListener("pointermove", (event) => {
+    if (!stickerDrag || stickerDrag.pointerId !== event.pointerId) return;
+    const { sticker, element, rect, x, y, startX, startY, size, resize } = stickerDrag;
+    if (!rect.width || !rect.height) return;
+    if (resize) {
+      sticker.size = Math.min(60, Math.max(5, size + (event.clientX - x) / rect.width * 200));
+      element.style.width = `${sticker.size}%`;
+    } else {
+      sticker.x = Math.min(100, Math.max(0, startX + (event.clientX - x) / rect.width * 100));
+      sticker.y = Math.min(100, Math.max(0, startY + (event.clientY - y) / rect.height * 100));
+      element.style.left = `${sticker.x}%`;
+      element.style.top = `${sticker.y}%`;
+    }
+  });
+  const finish = (event) => {
+    if (!stickerDrag || stickerDrag.pointerId !== event.pointerId) return;
+    const { element } = stickerDrag;
+    stickerDrag = null;
+    element.classList.remove("is-dragging");
+    if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    scheduleProjectSave();
+  };
+  layer.addEventListener("pointerup", finish);
+  layer.addEventListener("pointercancel", finish);
+  layer.addEventListener("click", (event) => {
+    if (event.target.closest(".sticker-remove")) removeSticker(event.target.closest(".sticker").dataset.id);
+  });
+  layer.addEventListener("keydown", (event) => {
+    const element = event.target.closest(".sticker");
+    if (!element || event.target.closest(".sticker-remove")) return;
+    const sticker = currentStickers().find((item) => item.id === element.dataset.id);
+    if (!sticker) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      removeSticker(sticker.id);
+      return;
+    }
+    const step = event.shiftKey ? 5 : 1;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    sticker.x = Math.min(100, Math.max(0, sticker.x + moves[event.key][0]));
+    sticker.y = Math.min(100, Math.max(0, sticker.y + moves[event.key][1]));
+    selectedStickerId = sticker.id;
+    element.classList.add("is-selected");
+    element.style.left = `${sticker.x}%`;
+    element.style.top = `${sticker.y}%`;
+    scheduleProjectSave();
+  });
+}
+
+addImageStickerButton.addEventListener("click", () => stickerImageInput.click());
+stickerImageInput.addEventListener("change", async () => {
+  const file = stickerImageInput.files?.[0];
+  const target = stickerTarget;
+  const key = monthKey();
+  stickerImageInput.value = "";
+  if (!file) return;
+  try {
+    await validatePhoto(file);
+    if (target !== stickerTarget || (target === "calendar" && key !== monthKey())) {
+      window.alert(localizeText("页面已切换，请重新选择贴纸。"));
+      return;
+    }
+    addSticker({ type: "image", image: file });
+  } catch (error) {
+    console.error("读取贴纸失败：", error);
+    window.alert(localizeText("无法读取贴纸图片，请选择有效的图片文件。"));
+  }
+});
 
 function renderCoverNote() {
   const text = coverNoteInput.value;
@@ -826,35 +1035,37 @@ function setCoverPhotoPosition(index, x, y) {
 }
 
 async function printFullYear() {
-  try {
-    await Promise.all([...coverPhotosGrid.querySelectorAll("img")].map((image) => image.decode()));
-  } catch (error) {
-    console.error("读取封面照片失败：", error);
-    window.alert(localizeText("封面照片无法读取，请选择有效的图片文件。"));
-    return;
-  }
   const savedMonth = activeMonth;
   const pageNodes = [];
-  for (let month = 0; month < 12; month += 1) {
-    activeMonth = month;
-    renderCalendar();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    const page = calendarPoster.cloneNode(true);
-    if (page.dataset.layout === "portrait") {
-      const datePanel = page.querySelector("#calendar-date-panel");
-      const top = Number.parseFloat(datePanel.style.top);
-      const centerY = Number.isFinite(top) ? Math.min(Math.max(top, 0), 100) : 76;
-      // Anchor from below so Chromium does not paginate the untransformed panel.
-      datePanel.style.bottom = `${100 - centerY}%`;
-      datePanel.style.top = "auto";
-      datePanel.style.transform = "translate(-50%, 50%)";
-      datePanel.style.maxHeight = "none";
-      datePanel.style.overflow = "visible";
+  try {
+    await Promise.all([...calendarCover.querySelectorAll("img")].map((image) => image.decode()));
+    for (let month = 0; month < 12; month += 1) {
+      activeMonth = month;
+      renderCalendar();
+      await Promise.all([...calendarStickerLayer.querySelectorAll("img")].map((image) => image.decode()));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const page = calendarPoster.cloneNode(true);
+      if (page.dataset.layout === "portrait") {
+        const datePanel = page.querySelector("#calendar-date-panel");
+        const top = Number.parseFloat(datePanel.style.top);
+        const centerY = Number.isFinite(top) ? Math.min(Math.max(top, 0), 100) : 76;
+        // Anchor from below so Chromium does not paginate the untransformed panel.
+        datePanel.style.bottom = `${100 - centerY}%`;
+        datePanel.style.top = "auto";
+        datePanel.style.transform = "translate(-50%, 50%)";
+        datePanel.style.maxHeight = "none";
+        datePanel.style.overflow = "visible";
+      }
+      pageNodes.push(page);
     }
-    pageNodes.push(page);
+  } catch (error) {
+    console.error("读取打印图片失败：", error);
+    window.alert(localizeText("无法读取打印图片，请检查封面照片和贴纸。"));
+    return;
+  } finally {
+    activeMonth = savedMonth;
+    renderCalendar();
   }
-  activeMonth = savedMonth;
-  renderCalendar();
   printPages.replaceChildren();
   const cover = calendarCover.cloneNode(true);
   cover.hidden = false;
@@ -889,12 +1100,17 @@ function usePhoto(file) {
   scheduleProjectSave();
 }
 
+renderStickerPresets();
+updateStickerTarget();
 renderCoverNote();
 renderMonthButtons();
 renderCalendar();
 document.querySelector("#language-select").addEventListener("change", (event) => {
   language = event.currentTarget.value;
   renderStaticTranslations();
+  renderStickerPresets();
+  updateStickerTarget();
+  renderAllStickers();
   renderCoverNote();
   renderCoverPhotos();
   renderYearLabels();
@@ -1003,6 +1219,10 @@ function updateCoverEditorScale() {
 
 function setEditorView(view) {
   const isCover = view === "cover";
+  stickerTarget = isCover ? "cover" : "calendar";
+  selectedStickerId = null;
+  updateStickerTarget();
+  renderAllStickers();
   editorSection.classList.toggle("view-cover", isCover);
   editorCalendarView.hidden = isCover;
   coverEditorPreview.hidden = !isCover;

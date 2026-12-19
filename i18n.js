@@ -1,6 +1,19 @@
 let language = "zh";
 
 const englishText = {
+  "贴纸": "Stickers",
+  "添加到封面": "Add to cover",
+  "添加到本月": "Add to this month",
+  "粉红兔子": "Pink rabbit",
+  "插画小人": "Little person",
+  "抱抱熊": "Bear",
+  "添加图片贴纸": "Add image sticker",
+  "点击贴纸可拖动位置，拖动右下角调整大小；点 ✕ 或按 Delete 移除。": "Drag stickers to move them, or drag the lower-right corner to resize. Click ✕ or press Delete to remove.",
+  "贴纸，可拖动或使用方向键移动": "Sticker, drag or use arrow keys to move",
+  "移除贴纸": "Remove sticker",
+  "页面已切换，请重新选择贴纸。": "The page changed. Please select the sticker again.",
+  "无法读取贴纸图片，请选择有效的图片文件。": "Could not read the sticker. Choose a valid image file.",
+  "无法读取打印图片，请检查封面照片和贴纸。": "Could not read an image for printing. Check the cover photos and stickers.",
   "把喜欢的日子，": "Collect the days you love, ",
   "一页页收藏。": "one page at a time.",
   "挑一张照片，做成陪你走过新一年的私人月历。": "Turn a favorite photo into a calendar for your year.",

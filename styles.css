@@ -396,6 +396,134 @@ h1 em {
 .cover-editor-preview .cover-photo-slot.is-dragging { cursor: grabbing; }
 .cover-photo-slot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+.calendar-cover {
+  position: relative;
+}
+
+.sticker-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sticker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sticker svg,
+.sticker img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(50, 40, 30, 0.18));
+}
+
+.sticker.is-dragging { cursor: grabbing; }
+
+.sticker.is-selected {
+  outline: 1px dashed rgba(61, 66, 51, 0.55);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sticker-remove {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: none;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #d5d2c4;
+  border-radius: 50%;
+  background: #fffefa;
+  color: #7a6a5a;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sticker.is-selected .sticker-remove { display: grid; }
+
+.sticker-resize {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  display: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fffefa;
+  border-radius: 50%;
+  background: #7d8267;
+  cursor: nwse-resize;
+}
+
+.sticker.is-selected .sticker-resize { display: block; }
+
+.sticker-controls {
+  padding: 18px 0;
+  border-top: 1px solid rgba(105, 104, 89, 0.14);
+}
+
+.sticker-controls h3 {
+  margin: 0 0 8px;
+  font: 500 15px "Songti SC", "STSong", serif;
+}
+
+.sticker-controls p {
+  margin: 8px 0 0;
+  color: #89887d;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#sticker-target-label {
+  margin: 0 0 8px;
+  color: #6f705f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sticker-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sticker-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border: 1px solid #e1ded3;
+  border-radius: 6px;
+  background: #fffefa;
+  color: #626456;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sticker-preset:hover { border-color: #7d8267; }
+
+.sticker-preset svg {
+  width: 32px;
+  height: 32px;
+}
+
+.sticker-upload {
+  margin-top: 10px;
+  width: 100%;
+}
+
 #print-pages { display: none; }
 
 .month-list {
@@ -1637,6 +1765,15 @@ h1 em {
     page-break-after: auto;
   }
   body.print-booklet .calendar-cover { width: 105mm; height: 148mm; }
+
+  .sticker-remove,
+  .sticker-resize {
+    display: none !important;
+  }
+
+  .sticker.is-selected {
+    outline: none;
+  }
 
   .workspace {
     display: block;

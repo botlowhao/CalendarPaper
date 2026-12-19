@@ -202,6 +202,7 @@
                 <span id="day-count">31 DAYS TO BLOOM</span>
               </div>
             </div>
+            <div class="sticker-layer" id="calendar-sticker-layer"></div>
           </article>
           <div class="calendar-stand" aria-hidden="true"></div>
           <p class="print-hint">两种排版均使用 A6 纸。竖版可拖动照片调整裁切位置，也可移动月份、日历和照片说明。</p>
@@ -216,6 +217,7 @@
               <div class="cover-photos" id="cover-photos" hidden></div>
               <span class="cover-rule"></span>
               <p class="cover-note" id="cover-note"></p>
+              <div class="sticker-layer" id="cover-sticker-layer"></div>
             </article>
           </div>
         </section>
@@ -306,6 +308,18 @@
               <input id="landscape-calendar-text-size" type="range" min="70" max="140" step="5" value="100" />
               <output id="landscape-calendar-text-size-value" for="landscape-calendar-text-size">100%</output>
             </label>
+          </div>
+          <div class="sticker-controls">
+            <h3>贴纸</h3>
+            <p id="sticker-target-label">添加到本月</p>
+            <div class="sticker-presets" id="sticker-presets"></div>
+            <button class="upload-card sticker-upload" id="add-image-sticker" type="button">
+              <span class="upload-icon" aria-hidden="true">＋</span>
+              <span class="upload-card-title">添加图片贴纸</span>
+              <span class="upload-card-subtitle">JPG、PNG 或 WebP</span>
+            </button>
+            <input id="sticker-image-input" type="file" accept="image/*" hidden />
+            <p>点击贴纸可拖动位置，拖动右下角调整大小；点 ✕ 或按 Delete 移除。</p>
           </div>
           <div class="photo-tip">
             <span class="tip-mark" aria-hidden="true">✳</span>

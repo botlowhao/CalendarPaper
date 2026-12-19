@@ -68,6 +68,8 @@ function captureProject() {
     coverPhotoCount: Number(coverPhotoCount.value),
     coverPhotos: [...coverPhotoFiles],
     coverPhotoPositions: coverPhotoPositions.map((position) => position ? { ...position } : null),
+    coverStickers: coverStickers.map((sticker) => ({ ...sticker })),
+    calendarStickers: [...calendarStickers].map(([key, stickers]) => [key, stickers.map((sticker) => ({ ...sticker }))]),
     maps: Object.fromEntries(Object.entries(projectMaps).map(([name, map]) => [name, [...map]])),
     photos: [...photoFiles],
   };
@@ -112,6 +114,17 @@ function validateProject(project) {
       || !project.coverPhotoPositions.every((position) => position === null || isPosition(position)))) {
     throw new Error("Invalid cover photo positions");
   }
+  const stickerIds = new Set();
+  const validateStickers = (stickers) => Array.isArray(stickers) && stickers.every((sticker) => {
+    if (!sticker || typeof sticker.id !== "string" || !/^[a-zA-Z0-9-]{1,100}$/.test(sticker.id)
+      || stickerIds.has(sticker.id) || !isPosition(sticker) || !isNumberIn(sticker.size, 5, 60)
+      || !(Object.hasOwn(stickerPresets, sticker.type)
+        || (sticker.type === "image" && sticker.image instanceof Blob && sticker.image.size > 0))) return false;
+    stickerIds.add(sticker.id);
+    return true;
+  });
+  if (!validateStickers(project.coverStickers ?? [])) throw new Error("Invalid cover stickers");
+  if (project.calendarStickers !== undefined) validateEntries(project.calendarStickers, validateStickers);
 }
 
 function applyProject(project) {
@@ -122,6 +135,12 @@ function applyProject(project) {
   photoUrls.forEach((url) => URL.revokeObjectURL(url));
   photoUrls.clear();
   photoFiles.clear();
+  stickerObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+  stickerObjectUrls.clear();
+  selectedStickerId = null;
+  coverStickers.splice(0, coverStickers.length, ...(project.coverStickers ?? []));
+  calendarStickers.clear();
+  for (const [key, stickers] of project.calendarStickers ?? []) calendarStickers.set(key, stickers);
   for (const [name, map] of Object.entries(projectMaps)) {
     map.clear();
     for (const [key, value] of project.maps[name]) map.set(key, value);
@@ -143,6 +162,9 @@ function applyProject(project) {
   coverPhotoCount.value = String(project.coverPhotoCount ?? 0);
   setCoverPhotos(project.coverPhotos ?? [], project.coverPhotoPositions ?? []);
   selectMonth(project.activeMonth);
+  renderAllStickers();
+  renderStickerPresets();
+  updateStickerTarget();
 }
 
 function openProjectDatabase() {
@@ -259,6 +281,10 @@ async function exportProject() {
     const project = captureProject();
     project.photos = await Promise.all(project.photos.map(async ([key, photo]) => [key, await blobToDataUrl(photo)]));
     project.coverPhotos = await Promise.all(project.coverPhotos.map((photo) => photo ? blobToDataUrl(photo) : null));
+    const exportStickers = (stickers) => Promise.all(stickers.map(async (sticker) => sticker.type === "image"
+      ? { ...sticker, image: await blobToDataUrl(sticker.image) } : sticker));
+    project.coverStickers = await exportStickers(project.coverStickers);
+    project.calendarStickers = await Promise.all(project.calendarStickers.map(async ([key, stickers]) => [key, await exportStickers(stickers)]));
     const url = URL.createObjectURL(new Blob([JSON.stringify(project)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -288,10 +314,25 @@ async function importProject(file) {
       if (!Array.isArray(project.coverPhotos)) throw new Error("Invalid cover photos");
       project.coverPhotos = project.coverPhotos.map((photo) => photo === null ? null : dataUrlToBlob(photo));
     }
+    const importStickers = (stickers) => {
+      if (!Array.isArray(stickers)) throw new Error("Invalid stickers");
+      return stickers.map((sticker) => sticker?.type === "image"
+        ? { ...sticker, image: dataUrlToBlob(sticker.image) } : sticker);
+    };
+    if (project.coverStickers !== undefined) project.coverStickers = importStickers(project.coverStickers);
+    if (project.calendarStickers !== undefined) {
+      if (!Array.isArray(project.calendarStickers)) throw new Error("Invalid calendar stickers");
+      project.calendarStickers = project.calendarStickers.map((entry) => {
+        if (!Array.isArray(entry) || entry.length !== 2) throw new Error("Invalid sticker entry");
+        return [entry[0], importStickers(entry[1])];
+      });
+    }
     validateProject(project);
     await Promise.all([
       ...project.photos.map(([, photo]) => validatePhoto(photo)),
       ...(project.coverPhotos ?? []).filter((photo) => photo !== null).map(validatePhoto),
+      ...(project.coverStickers ?? []).filter((sticker) => sticker.type === "image").map((sticker) => validatePhoto(sticker.image)),
+      ...(project.calendarStickers ?? []).flatMap(([, stickers]) => stickers.filter((sticker) => sticker.type === "image").map((sticker) => validatePhoto(sticker.image))),
     ]);
     if (!window.confirm(localizeText("导入工程将替换当前所有年份的设计和照片，是否继续？"))) return;
     applyProject(project);

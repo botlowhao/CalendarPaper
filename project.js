@@ -245,8 +245,69 @@ function blobToDataUrl(blob) {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(new Error("Image read aborted"));
     reader.readAsDataURL(blob);
   });
+}
+
+async function projectImageData(blob, label) {
+  try {
+    return await blobToDataUrl(blob);
+  } catch (error) {
+    const readError = new Error(localizeText("无法读取{image}。原图片可能已移动、修改或无法访问，请重新选择照片或重新添加图片贴纸后再导出。")
+      .replace("{image}", label), { cause: error });
+    readError.name = "ProjectImageReadError";
+    throw readError;
+  }
+}
+
+function monthImageLabel(key, stickerIndex) {
+  const [imageYear, month] = key.split("-").map(Number);
+  const label = stickerIndex === undefined ? "的照片" : "的第 {index} 张图片贴纸";
+  return localizeText("{year} 年 {month} 月")
+    .replace("{year}", imageYear).replace("{month}", month + 1)
+    + localizeText(label).replace("{index}", stickerIndex);
+}
+
+async function projectExportBlob(project) {
+  const { photos, coverPhotos, coverStickers: coverItems, calendarStickers: monthItems, ...metadata } = project;
+  const parts = [JSON.stringify(metadata).slice(0, -1), ',"photos":['];
+  let first = true;
+  for (const [key, photo] of photos) {
+    const data = await projectImageData(photo, monthImageLabel(key));
+    parts.push(new Blob([`${first ? "" : ","}${JSON.stringify([key, data])}`]));
+    first = false;
+  }
+  parts.push('],"coverPhotos":[');
+  first = true;
+  for (const [index, photo] of coverPhotos.entries()) {
+    const label = localizeText("封面的第 {index} 张照片").replace("{index}", index + 1);
+    const data = photo ? await projectImageData(photo, label) : null;
+    parts.push(new Blob([`${first ? "" : ","}${JSON.stringify(data)}`]));
+    first = false;
+  }
+  async function appendStickers(stickers, labelForIndex) {
+    let firstSticker = true;
+    for (const [index, sticker] of stickers.entries()) {
+      const item = sticker.type === "image"
+        ? { ...sticker, image: await projectImageData(sticker.image, labelForIndex(index + 1)) }
+        : sticker;
+      parts.push(new Blob([`${firstSticker ? "" : ","}${JSON.stringify(item)}`]));
+      firstSticker = false;
+    }
+  }
+  parts.push('],"coverStickers":[');
+  await appendStickers(coverItems, (index) => localizeText("封面的第 {index} 张贴纸").replace("{index}", index));
+  parts.push('],"calendarStickers":[');
+  first = true;
+  for (const [key, stickers] of monthItems) {
+    parts.push(`${first ? "" : ","}[${JSON.stringify(key)},[`);
+    await appendStickers(stickers, (index) => monthImageLabel(key, index));
+    parts.push("]]");
+    first = false;
+  }
+  parts.push("]}");
+  return new Blob(parts, { type: "application/json" });
 }
 
 function dataUrlToBlob(dataUrl) {
@@ -277,26 +338,25 @@ function validatePhoto(photo) {
 
 async function exportProject() {
   exportProjectButton.disabled = true;
+  exportProjectButton.firstChild.nodeValue = localizeText("正在准备工程……");
   try {
     const project = captureProject();
-    project.photos = await Promise.all(project.photos.map(async ([key, photo]) => [key, await blobToDataUrl(photo)]));
-    project.coverPhotos = await Promise.all(project.coverPhotos.map((photo) => photo ? blobToDataUrl(photo) : null));
-    const exportStickers = (stickers) => Promise.all(stickers.map(async (sticker) => sticker.type === "image"
-      ? { ...sticker, image: await blobToDataUrl(sticker.image) } : sticker));
-    project.coverStickers = await exportStickers(project.coverStickers);
-    project.calendarStickers = await Promise.all(project.calendarStickers.map(async ([key, stickers]) => [key, await exportStickers(stickers)]));
-    const url = URL.createObjectURL(new Blob([JSON.stringify(project)], { type: "application/json" }));
+    const url = URL.createObjectURL(await projectExportBlob(project));
     const link = document.createElement("a");
     link.href = url;
     link.download = `CalendarPaper-${project.year}.calendarpaper`;
+    document.body.append(link);
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    if (projectStorageAvailable && projectSavedChanges === projectChanges) setProjectStatus("工程文件已导出。");
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (projectStorageAvailable && projectSavedChanges === projectChanges) setProjectStatus("工程文件已开始下载。");
   } catch (error) {
     console.error("导出工程失败：", error);
-    window.alert(localizeText("无法导出工程文件，请重试。"));
+    window.alert(error?.name === "ProjectImageReadError" ? error.message
+      : localizeText("无法导出工程文件，请检查浏览器下载权限和可用内存后重试。"));
   } finally {
     exportProjectButton.disabled = false;
+    exportProjectButton.firstChild.nodeValue = localizeText("导出工程");
   }
 }
 
